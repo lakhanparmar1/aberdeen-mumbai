@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Logs
+*.log
+logs/
+data-track.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE / editor configs
+.vscode/
+.idea/
+
+# Environment files
+.env
+.env.local
+
+# Note: build/ is intentionally NOT ignored because compiled assets are committed.
