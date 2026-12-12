@@ -1102,25 +1102,27 @@ textarea:focus-visible {
 	color: rgba(255, 255, 255, 0.72);
 }
 
-/* Lead Form Modal & Thank You Alert (matching Thank you!.png) */
+/* Lead Form Modal & Thank You Alert (exact Figma match — pure CSS, no SCSS) */
 .lead-modal-backdrop {
 	position: fixed;
 	inset: 0;
 	z-index: 1000;
-	background: rgba(6, 35, 54, 0.68);
+	background: rgba(74, 78, 82, 0.78);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	padding: 20px;
+	overflow-y: auto;
 }
 
 .lead-modal {
-	width: min(560px, 100%);
+	width: min(650px, 100%);
+	max-height: calc(100vh - 40px);
+	overflow-y: auto;
 	background: var(--color-white);
 	color: var(--color-text);
-	border-radius: 12px;
-	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32);
-	overflow: hidden;
+	border-radius: 14px;
+	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
 }
 
 .lead-modal__header {
@@ -1128,22 +1130,23 @@ textarea:focus-visible {
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
-	padding: 18px 24px;
-	border-bottom: 1px solid #e5eaee;
+	padding: 20px 28px;
+	border-bottom: 1px solid #e6ebee;
 }
 
 .lead-modal__title {
 	margin: 0;
-	font-size: 1.45rem;
+	font-size: 1.55rem;
 	font-weight: 800;
-	color: #1f2d34;
+	color: #262e33;
+	letter-spacing: -0.01em;
 }
 
 .lead-modal__close {
 	appearance: none;
 	border: 0;
 	background: transparent;
-	color: #2f3b42;
+	color: #262e33;
 	width: 34px;
 	height: 34px;
 	border-radius: 50%;
@@ -1151,6 +1154,7 @@ textarea:focus-visible {
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
+	transition: background-color 0.15s ease;
 }
 
 .lead-modal__close:hover {
@@ -1158,61 +1162,130 @@ textarea:focus-visible {
 }
 
 .lead-modal__body {
-	padding: 24px;
+	padding: 24px 28px;
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+}
+
+.lead-modal__body--thankyou {
+	padding: 28px;
 }
 
 .lead-form {
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
+	display: block;
 }
 
 .lead-form__row {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 14px;
+	gap: 18px;
 }
 
 .lead-form__field {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 7px;
 }
 
 .lead-form__label {
-	font-size: 0.85rem;
+	font-size: 0.88rem;
 	font-weight: 700;
-	color: var(--color-navy);
+	color: #0b3446;
+}
+
+.lead-form__req {
+	color: #d63638;
+	font-weight: 700;
+	margin-left: 2px;
 }
 
 .lead-form__input {
 	width: 100%;
-	padding: 10px 12px;
-	border: 1.5px solid var(--color-border);
-	border-radius: var(--radius-sm);
+	height: 44px;
+	padding: 10px 14px;
+	border: 1.5px solid #2b5b6e;
+	border-radius: 6px;
 	font-family: inherit;
-	font-size: 0.95rem;
-	color: var(--color-text);
-	background: #fafcfd;
+	font-size: 0.94rem;
+	color: #163747;
+	background-color: var(--color-white);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lead-form__select {
+	appearance: none;
+	-webkit-appearance: none;
+	padding-right: 40px;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230b3446' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 14px center;
+	cursor: pointer;
 }
 
 .lead-form__input:focus {
 	outline: none;
 	border-color: var(--color-teal);
-	background: var(--color-white);
 	box-shadow: 0 0 0 3px rgba(0, 59, 78, 0.14);
 }
 
-.lead-form__textarea {
-	resize: vertical;
-	min-height: 82px;
+.lead-form__input.is-invalid {
+	border-color: var(--color-danger);
+	box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.12);
 }
 
 .lead-form__error {
 	margin: 0;
-	font-size: 0.82rem;
+	font-size: 0.8rem;
 	font-weight: 600;
 	color: var(--color-danger);
+}
+
+.lead-modal__footer {
+	border-top: 1px solid #e6ebee;
+	padding: 20px 28px 26px;
+}
+
+.lead-form__consent {
+	margin: 0 0 18px;
+	font-size: 0.84rem;
+	line-height: 1.55;
+	color: #0e384b;
+}
+
+.lead-form__privacy-link {
+	color: #0e384b;
+	text-decoration: underline;
+	font-weight: 600;
+}
+
+.lead-form__privacy-link:hover {
+	color: var(--color-teal);
+}
+
+.lead-form__submit {
+	appearance: none;
+	border: 0;
+	border-radius: 6px;
+	background: #f5c542;
+	color: #0b2d3c;
+	font-family: inherit;
+	font-size: 0.94rem;
+	font-weight: 700;
+	line-height: 1;
+	padding: 12px 24px;
+	cursor: pointer;
+	transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.lead-form__submit:hover:not(:disabled) {
+	background: #e9b732;
+	transform: translateY(-1px);
+}
+
+.lead-form__submit:disabled {
+	opacity: 0.65;
+	cursor: wait;
 }
 
 .thank-you-alert {

@@ -125,10 +125,19 @@ while ( have_posts() ) :
 						</dl>
 
 						<div class="program-detail__ctas">
+							<?php
+							$cta_context = wp_json_encode(
+								array(
+									'levelSlug'     => $primary_term ? sanitize_title( $primary_term->slug ) : '',
+									'programmeSlug' => sanitize_title( get_post_field( 'post_name', $post_id ) ),
+								)
+							);
+							?>
 							<a
 								class="btn btn--gold btn--full"
 								href="#register-interest"
-								data-wp-context='<?php echo esc_attr( wp_json_encode( array( 'programme' => $primary_term ? $primary_term->name : '' ) ) ); ?>'
+								data-wp-context='<?php echo esc_attr( $cta_context ); ?>'
+								data-wp-on--click="actions.openModal"
 								<?php echo function_exists( 'program_track_attr' ) ? program_track_attr( 'link', 'apply-now', 'programme-overview', 'componentLink' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							>
 								<?php esc_html_e( 'Apply now', 'aberdeen-mumbai' ); ?>
@@ -137,7 +146,7 @@ while ( have_posts() ) :
 							<button
 								type="button"
 								class="btn btn--outline-light btn--full"
-								data-wp-context='<?php echo esc_attr( wp_json_encode( array( 'programme' => $primary_term ? $primary_term->name : '' ) ) ); ?>'
+								data-wp-context='<?php echo esc_attr( $cta_context ); ?>'
 								data-wp-on--click="actions.openModal"
 								<?php echo function_exists( 'program_track_attr' ) ? program_track_attr( 'button', 'open-enquiry-form', 'programme-overview', 'componentButton' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							>

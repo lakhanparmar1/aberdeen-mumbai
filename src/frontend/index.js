@@ -4,33 +4,53 @@
  * Powers:
  * 1. /programmes filter bar (REST API fetch, history.pushState, loading & empty states)
  * 2. Home hero slideshow (prevSlide, nextSlide, goToSlide)
- * 3. Lead form modal & Thank You confirmation alert
+ * 3. Lead form modal (dependent Level->Programme & Country->City dropdowns,
+ *    pre-fill from single program CTAs, client-side validation, Thank You alert)
  *
  * Note: Server-hydrated keys (activeType, restUrl, archiveUrls, programs,
  * isLoading, hasError, errorMessage, currentSlide, totalSlides, isModalOpen,
- * isSubmitted) are provided via wp_interactivity_state() in header.php and
- * MUST NOT be overwritten with hardcoded defaults here.
+ * isSubmitted, leadLevels, leadAllPrograms, leadCitiesByCountry) are provided
+ * via wp_interactivity_state() in header.php and MUST NOT be overwritten here.
  */
 import { store, getContext } from '@wordpress/interactivity';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function createEmptyErrors() {
+	return {
+		enquiringAs: '',
+		level: '',
+		programme: '',
+		firstName: '',
+		lastName: '',
+		country: '',
+		city: '',
+		phone: '',
+		email: '',
+	};
+}
+
+function createInitialLeadForm() {
+	return {
+		enquiringAs: '',
+		level: '',
+		programme: '',
+		firstName: '',
+		lastName: '',
+		country: '',
+		city: '',
+		phone: '+91',
+		email: '',
+	};
+}
+
 const { state } = store( 'aberdeen/programmes', {
 	state: {
 		// Client-only UI flags and form state (not supplied by PHP).
 		hasFiltered: false,
-		leadForm: {
-			fullName: '',
-			email: '',
-			phone: '',
-			programme: '',
-			message: '',
-		},
-		leadErrors: {
-			fullName: '',
-			email: '',
-			phone: '',
-		},
+		isSubmitting: false,
+		leadForm: createInitialLeadForm(),
+		leadErrors: createEmptyErrors(),
 
 		get isEmpty() {
 			return (
@@ -54,9 +74,7 @@ const { state } = store( 'aberdeen/programmes', {
 		},
 
 		get showGroupedView() {
-			return (
-				state.isAllActive && ! state.isLoading && ! state.hasError
-			);
+			return state.isAllActive && ! state.isLoading && ! state.hasError;
 		},
 
 		get showSsrGrid() {
@@ -92,16 +110,78 @@ const { state } = store( 'aberdeen/programmes', {
 			return Number( context.slideIndex ) === ( state.currentSlide || 0 );
 		},
 
-		get hasFullNameError() {
-			return Boolean( state.leadErrors.fullName );
+		// Dependent dropdown: Level -> Programme.
+		get filteredLeadProgrammes() {
+			const all = Array.isArray( state.leadAllPrograms )
+				? state.leadAllPrograms
+				: [];
+			const selectedLevel = state.leadForm.level || '';
+			if ( ! selectedLevel ) {
+				return all;
+			}
+			return all.filter( ( item ) => item.type_slug === selectedLevel );
+		},
+
+		// Dependent dropdown: Country -> City.
+		get availableCities() {
+			const map = state.leadCitiesByCountry || {};
+			const country = state.leadForm.country || '';
+			if ( ! country || ! Array.isArray( map[ country ] ) ) {
+				return [];
+			}
+			return map[ country ];
+		},
+
+		get isProgrammeSelected() {
+			const context = getContext();
+			return Boolean(
+				context.item && context.item.slug === state.leadForm.programme
+			);
+		},
+
+		get isCitySelected() {
+			const context = getContext();
+			return Boolean( context.item && context.item === state.leadForm.city );
+		},
+
+		get hasEnquiringAsError() {
+			return Boolean( state.leadErrors.enquiringAs );
+		},
+
+		get hasLevelError() {
+			return Boolean( state.leadErrors.level );
+		},
+
+		get hasProgrammeError() {
+			return Boolean( state.leadErrors.programme );
+		},
+
+		get hasFirstNameError() {
+			return Boolean( state.leadErrors.firstName );
+		},
+
+		get hasLastNameError() {
+			return Boolean( state.leadErrors.lastName );
+		},
+
+		get hasCountryError() {
+			return Boolean( state.leadErrors.country );
+		},
+
+		get hasCityError() {
+			return Boolean( state.leadErrors.city );
+		},
+
+		get hasPhoneError() {
+			return Boolean( state.leadErrors.phone );
 		},
 
 		get hasEmailError() {
 			return Boolean( state.leadErrors.email );
 		},
 
-		get hasPhoneError() {
-			return Boolean( state.leadErrors.phone );
+		get submitButtonLabel() {
+			return state.isSubmitting ? 'Submitting…' : 'Submit';
 		},
 
 		get isFormVisible() {
@@ -152,7 +232,6 @@ const { state } = store( 'aberdeen/programmes', {
 			state.hasError = false;
 			state.errorMessage = '';
 
-			// Update browser URL without full page reload using server-provided URLs.
 			const targetUrl =
 				( state.archiveUrls && state.archiveUrls[ nextType ] ) ||
 				( event && event.currentTarget && event.currentTarget.href ) ||
@@ -202,7 +281,8 @@ const { state } = store( 'aberdeen/programmes', {
 
 		prevSlide() {
 			const total = state.totalSlides || 1;
-			state.currentSlide = ( ( state.currentSlide || 0 ) - 1 + total ) % total;
+			state.currentSlide =
+				( ( state.currentSlide || 0 ) - 1 + total ) % total;
 		},
 
 		nextSlide() {
@@ -225,17 +305,30 @@ const { state } = store( 'aberdeen/programmes', {
 			}
 
 			const context = getContext();
-			if ( context && context.programme ) {
-				state.leadForm.programme = String( context.programme );
+
+			// Reset errors/submission state whenever reopening.
+			state.leadErrors = createEmptyErrors();
+			state.isSubmitting = false;
+			state.isSubmitted = false;
+
+			// Pre-select Level and Programme when opened from a single program page.
+			if (
+				context &&
+				( context.levelSlug || context.programmeSlug )
+			) {
+				state.leadForm.level = context.levelSlug
+					? String( context.levelSlug )
+					: '';
+				state.leadForm.programme = context.programmeSlug
+					? String( context.programmeSlug )
+					: '';
+			}
+
+			if ( ! state.leadForm.phone ) {
+				state.leadForm.phone = '+91';
 			}
 
 			state.isModalOpen = true;
-			state.isSubmitted = false;
-			state.leadErrors = {
-				fullName: '',
-				email: '',
-				phone: '',
-			};
 
 			if ( typeof document !== 'undefined' && document.body ) {
 				document.body.classList.add( 'am-modal-open' );
@@ -248,6 +341,7 @@ const { state } = store( 'aberdeen/programmes', {
 			}
 
 			state.isModalOpen = false;
+			state.isSubmitting = false;
 			if ( typeof document !== 'undefined' && document.body ) {
 				document.body.classList.remove( 'am-modal-open' );
 			}
@@ -256,10 +350,48 @@ const { state } = store( 'aberdeen/programmes', {
 		handleBackdropClick( event ) {
 			if ( event && event.target === event.currentTarget ) {
 				state.isModalOpen = false;
+				state.isSubmitting = false;
 				if ( typeof document !== 'undefined' && document.body ) {
 					document.body.classList.remove( 'am-modal-open' );
 				}
 			}
+		},
+
+		handleKeydown( event ) {
+			if ( state.isModalOpen && event && event.key === 'Escape' ) {
+				state.isModalOpen = false;
+				state.isSubmitting = false;
+				if ( typeof document !== 'undefined' && document.body ) {
+					document.body.classList.remove( 'am-modal-open' );
+				}
+			}
+		},
+
+		handleLevelChange( event ) {
+			const nextLevel = event && event.target ? event.target.value : '';
+			state.leadForm.level = nextLevel;
+			state.leadErrors.level = '';
+
+			// Reset programme if the current selection no longer belongs to this level.
+			if ( state.leadForm.programme ) {
+				const all = Array.isArray( state.leadAllPrograms )
+					? state.leadAllPrograms
+					: [];
+				const match = all.find(
+					( item ) => item.slug === state.leadForm.programme
+				);
+				if ( ! match || ( nextLevel && match.type_slug !== nextLevel ) ) {
+					state.leadForm.programme = '';
+				}
+			}
+		},
+
+		handleCountryChange( event ) {
+			const nextCountry = event && event.target ? event.target.value : '';
+			state.leadForm.country = nextCountry;
+			state.leadForm.city = '';
+			state.leadErrors.country = '';
+			state.leadErrors.city = '';
 		},
 
 		updateField( event ) {
@@ -269,7 +401,9 @@ const { state } = store( 'aberdeen/programmes', {
 			}
 
 			const field = input.name;
-			if ( Object.prototype.hasOwnProperty.call( state.leadForm, field ) ) {
+			if (
+				Object.prototype.hasOwnProperty.call( state.leadForm, field )
+			) {
 				state.leadForm[ field ] = input.value;
 			}
 			if (
@@ -284,35 +418,58 @@ const { state } = store( 'aberdeen/programmes', {
 				event.preventDefault();
 			}
 
-			const errors = {
-				fullName: '',
-				email: '',
-				phone: '',
-			};
+			const errors = createEmptyErrors();
+			const form = state.leadForm;
 
-			const fullName = state.leadForm.fullName.trim();
-			const email = state.leadForm.email.trim();
-			const phone = state.leadForm.phone.trim();
-
-			if ( fullName.length < 2 ) {
-				errors.fullName = 'Please enter your full name.';
+			if ( ! String( form.enquiringAs || '' ).trim() ) {
+				errors.enquiringAs = 'Please select an option.';
 			}
 
-			if ( ! EMAIL_PATTERN.test( email ) ) {
-				errors.email = 'Please enter a valid email address.';
+			if ( ! String( form.level || '' ).trim() ) {
+				errors.level = 'Please select a level of interest.';
 			}
 
-			if ( phone.length > 0 && phone.replace( /\D/g, '' ).length < 7 ) {
+			if ( ! String( form.programme || '' ).trim() ) {
+				errors.programme = 'Please select a programme of interest.';
+			}
+
+			if ( String( form.firstName || '' ).trim().length < 2 ) {
+				errors.firstName = 'Please enter your first name.';
+			}
+
+			if ( String( form.lastName || '' ).trim().length < 2 ) {
+				errors.lastName = 'Please enter your last name.';
+			}
+
+			if ( ! String( form.country || '' ).trim() ) {
+				errors.country = 'Please select your country.';
+			}
+
+			if ( ! String( form.city || '' ).trim() ) {
+				errors.city = 'Please select your city.';
+			}
+
+			const phoneDigits = String( form.phone || '' ).replace( /\D/g, '' );
+			if ( phoneDigits.length < 7 ) {
 				errors.phone = 'Please enter a valid phone number.';
+			}
+
+			if ( ! EMAIL_PATTERN.test( String( form.email || '' ).trim() ) ) {
+				errors.email = 'Please enter a valid email address.';
 			}
 
 			state.leadErrors = errors;
 
-			if ( errors.fullName || errors.email || errors.phone ) {
+			const hasAnyError = Object.values( errors ).some( Boolean );
+			if ( hasAnyError ) {
 				return;
 			}
 
-			state.isSubmitted = true;
+			state.isSubmitting = true;
+			window.setTimeout( () => {
+				state.isSubmitting = false;
+				state.isSubmitted = true;
+			}, 180 );
 		},
 	},
 } );
