@@ -90,11 +90,11 @@ function aberdeen_format_program_list_item( $post ) {
 
 	return array(
 		'id'            => $post_id,
-		'title'         => get_the_title( $post_id ),
+		'title'         => html_entity_decode( wp_strip_all_tags( get_the_title( $post_id ) ), ENT_QUOTES, 'UTF-8' ),
 		'slug'          => $post->post_name,
 		'url'           => (string) get_permalink( $post_id ),
 		'image_url'     => esc_url_raw( $image_url ),
-		'image_alt'     => sanitize_text_field( $image_alt ),
+		'image_alt'     => sanitize_text_field( html_entity_decode( $image_alt, ENT_QUOTES, 'UTF-8' ) ),
 		'academic_year' => sanitize_text_field( $meta['academic_year'] ),
 		'duration'      => sanitize_text_field( $meta['duration'] ),
 		'type_slug'     => sanitize_title( $term_slug ),

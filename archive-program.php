@@ -99,8 +99,8 @@ $program_types = get_terms(
 			<p><?php esc_html_e( 'No programmes found for this category yet.', 'aberdeen-mumbai' ); ?></p>
 		</div>
 
-		<!-- Initial SSR grouped view (shown when All is active and not loading). -->
-		<div class="program-groups" data-wp-bind--hidden="!state.isAllActive">
+		<!-- Initial SSR grouped view (shown when All is active and not loading/error). -->
+		<div class="program-groups" data-wp-bind--hidden="!state.showGroupedView">
 			<?php
 			$has_any_program = false;
 			if ( ! is_wp_error( $program_types ) && ! empty( $program_types ) ) :
@@ -167,7 +167,7 @@ $program_types = get_terms(
 		</div>
 
 		<!-- Dynamic Interactivity API filtered grid (shown for Undergraduate / Postgraduate). -->
-		<div class="programs-grid" data-wp-bind--hidden="state.isAllActive" hidden>
+		<div class="programs-grid" data-wp-bind--hidden="!state.showDynamicGrid" hidden>
 			<template data-wp-each="state.programs">
 				<article class="program-card">
 					<a

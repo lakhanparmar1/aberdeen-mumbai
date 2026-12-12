@@ -5,6 +5,11 @@
  * 1. /programmes filter bar (REST API fetch, history.pushState, loading & empty states)
  * 2. Home hero slideshow (prevSlide, nextSlide, goToSlide)
  * 3. Lead form modal & Thank You confirmation alert
+ *
+ * Note: Server-hydrated keys (activeType, restUrl, archiveUrls, programs,
+ * isLoading, hasError, errorMessage, currentSlide, totalSlides, isModalOpen,
+ * isSubmitted) are provided via wp_interactivity_state() in header.php and
+ * MUST NOT be overwritten with hardcoded defaults here.
  */
 import { store, getContext } from '@wordpress/interactivity';
 
@@ -12,26 +17,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const { state } = store( 'aberdeen/programmes', {
 	state: {
-		// Filter state.
-		activeType: 'all',
-		isLoading: false,
-		hasError: false,
-		errorMessage: '',
-		programs: [],
-		restUrl: '/wp-json/programs/v1/list',
-		archiveUrls: {
-			all: '/programmes/',
-			undergraduate: '/programmes/undergraduate/',
-			postgraduate: '/programmes/postgraduate/',
-		},
-
-		// Hero slideshow state.
-		currentSlide: 0,
-		totalSlides: 3,
-
-		// Lead modal state.
-		isModalOpen: false,
-		isSubmitted: false,
+		// Client-only UI flags and form state (not supplied by PHP).
+		hasFiltered: false,
 		leadForm: {
 			fullName: '',
 			email: '',
@@ -55,7 +42,7 @@ const { state } = store( 'aberdeen/programmes', {
 		},
 
 		get isAllActive() {
-			return state.activeType === 'all';
+			return ( state.activeType || 'all' ) === 'all';
 		},
 
 		get isUndergraduateActive() {
@@ -66,13 +53,43 @@ const { state } = store( 'aberdeen/programmes', {
 			return state.activeType === 'postgraduate';
 		},
 
+		get showGroupedView() {
+			return (
+				state.isAllActive && ! state.isLoading && ! state.hasError
+			);
+		},
+
+		get showSsrGrid() {
+			return ! state.hasFiltered && ! state.isLoading && ! state.hasError;
+		},
+
+		get showDynamicGrid() {
+			return (
+				! state.isAllActive &&
+				! state.isLoading &&
+				! state.hasError &&
+				Array.isArray( state.programs ) &&
+				state.programs.length > 0
+			);
+		},
+
+		get showDynamicTaxGrid() {
+			return (
+				state.hasFiltered &&
+				! state.isLoading &&
+				! state.hasError &&
+				Array.isArray( state.programs ) &&
+				state.programs.length > 0
+			);
+		},
+
 		get slideTransform() {
-			return `translateX(-${ state.currentSlide * 100 }%)`;
+			return `translateX(-${ ( state.currentSlide || 0 ) * 100 }%)`;
 		},
 
 		get isSlideActive() {
 			const context = getContext();
-			return Number( context.slideIndex ) === state.currentSlide;
+			return Number( context.slideIndex ) === ( state.currentSlide || 0 );
 		},
 
 		get hasFullNameError() {
@@ -88,16 +105,11 @@ const { state } = store( 'aberdeen/programmes', {
 		},
 
 		get isFormVisible() {
-			return state.isModalOpen && ! state.isSubmitted;
+			return Boolean( state.isModalOpen ) && ! state.isSubmitted;
 		},
 
 		get isThankYouVisible() {
-			return state.isModalOpen && state.isSubmitted;
-		},
-
-		get hasImage() {
-			const context = getContext();
-			return Boolean( context.item && context.item.image_url );
+			return Boolean( state.isModalOpen ) && Boolean( state.isSubmitted );
 		},
 
 		get hasAcademicYear() {
@@ -135,18 +147,19 @@ const { state } = store( 'aberdeen/programmes', {
 			}
 
 			state.activeType = nextType;
+			state.hasFiltered = true;
 			state.isLoading = true;
 			state.hasError = false;
 			state.errorMessage = '';
 
-			// Update browser URL without full page reload.
+			// Update browser URL without full page reload using server-provided URLs.
 			const targetUrl =
 				( state.archiveUrls && state.archiveUrls[ nextType ] ) ||
-				( nextType === 'all'
-					? '/programmes/'
-					: `/programmes/${ nextType }/` );
+				( event && event.currentTarget && event.currentTarget.href ) ||
+				'';
 
 			if (
+				targetUrl &&
 				typeof window !== 'undefined' &&
 				window.history &&
 				typeof window.history.pushState === 'function'
@@ -154,9 +167,14 @@ const { state } = store( 'aberdeen/programmes', {
 				window.history.pushState( { type: nextType }, '', targetUrl );
 			}
 
+			const baseRestUrl =
+				typeof state.restUrl === 'string' && state.restUrl.length > 0
+					? state.restUrl
+					: '/wp-json/programs/v1/list';
+
 			try {
-				const separator = state.restUrl.includes( '?' ) ? '&' : '?';
-				const requestUrl = `${ state.restUrl }${ separator }type=${ encodeURIComponent(
+				const separator = baseRestUrl.includes( '?' ) ? '&' : '?';
+				const requestUrl = `${ baseRestUrl }${ separator }type=${ encodeURIComponent(
 					nextType
 				) }`;
 
@@ -174,6 +192,7 @@ const { state } = store( 'aberdeen/programmes', {
 				state.programs = Array.isArray( data.items ) ? data.items : [];
 			} catch ( error ) {
 				state.hasError = true;
+				state.programs = [];
 				state.errorMessage =
 					'Unable to load programmes right now. Please try again.';
 			} finally {
@@ -183,22 +202,19 @@ const { state } = store( 'aberdeen/programmes', {
 
 		prevSlide() {
 			const total = state.totalSlides || 1;
-			state.currentSlide = ( state.currentSlide - 1 + total ) % total;
+			state.currentSlide = ( ( state.currentSlide || 0 ) - 1 + total ) % total;
 		},
 
 		nextSlide() {
 			const total = state.totalSlides || 1;
-			state.currentSlide = ( state.currentSlide + 1 ) % total;
+			state.currentSlide = ( ( state.currentSlide || 0 ) + 1 ) % total;
 		},
 
 		goToSlide() {
 			const context = getContext();
 			const index = Number( context.slideIndex );
-			if (
-				Number.isInteger( index ) &&
-				index >= 0 &&
-				index < state.totalSlides
-			) {
+			const total = state.totalSlides || 3;
+			if ( Number.isInteger( index ) && index >= 0 && index < total ) {
 				state.currentSlide = index;
 			}
 		},
