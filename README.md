@@ -159,10 +159,10 @@ All work was developed in focused feature branches created from `dev`, with smal
 | **#4** | `feature/tracking-and-interactivity` | `dev` | `feat: add click tracking, REST API endpoints, JSON-LD schema, and Interactivity API` | Merged |
 | **#5** | `feature/frontend-ui` | `dev` | `feat: add Figma frontend templates, reusable card, modal, and design system CSS` | Merged |
 | **#6** | `feature/seeder-and-tests` | `dev` | `feat: add sample seeder, verification tests, and fix Interactivity API filtering` | Merged |
-| **#7** | `feature/lead-form-modal` | `dev` | `feat: match Figma lead form modal with Interactivity API dependent dropdowns` | Open (ready to merge into `dev`) |
-| **#8** | `feature/docs-and-readme` | `dev` | `docs: add comprehensive README with setup, tracking logs, and Git workflow` | Current branch |
-| *(Final)* | `dev` | `uat` | Promotion PR to UAT after feature PRs merge | Pending |
-| *(Final)* | `uat` | `main` | Release PR to production | Pending |
+| **#7** | `feature/lead-form-modal` | `dev` | `feat: match Figma lead form modal with Interactivity API dependent dropdowns` | Merged |
+| **#8** | `feature/docs-and-readme` | `dev` | `docs: add comprehensive README with setup, tracking logs, and Git workflow` | Merged |
+| **#9** | `dev` | `uat` | `release(uat): promote completed Aberdeen Mumbai theme from dev to uat` | Merged |
+| **#10** | `uat` | `main` | `release(main): Aberdeen Mumbai custom WordPress theme v1.0.0` | Merged |
 
 ---
 
