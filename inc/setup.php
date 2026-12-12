@@ -195,3 +195,24 @@ function aberdeen_theme_activate() {
 	flush_rewrite_rules();
 }
 add_action( 'after_switch_theme', 'aberdeen_theme_activate' );
+
+/**
+ * Shortcode-free helper to render the reusable Program Card component on any page.
+ *
+ * @param int|WP_Post $post Post ID or WP_Post object.
+ * @return void
+ */
+function aberdeen_render_program_card( $post ) {
+	$post_id = $post instanceof WP_Post ? $post->ID : absint( $post );
+	if ( ! $post_id ) {
+		return;
+	}
+
+	get_template_part(
+		'template-parts/program-card',
+		null,
+		array(
+			'post_id' => $post_id,
+		)
+	);
+}
