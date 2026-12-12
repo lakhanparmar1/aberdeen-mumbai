@@ -79,6 +79,61 @@ function aberdeen_enqueue_frontend_assets() {
 			(string) filemtime( $main_css )
 		);
 	}
+
+	// Event-delegated click tracking (vanilla JS, zero jQuery).
+	$tracking_js = ABERDEEN_THEME_DIR . '/build/tracking/tracking.js';
+	if ( file_exists( $tracking_js ) ) {
+		$tracking_asset_file = ABERDEEN_THEME_DIR . '/build/tracking/tracking.asset.php';
+		$tracking_asset      = file_exists( $tracking_asset_file )
+			? require $tracking_asset_file
+			: array(
+				'dependencies' => array(),
+				'version'      => (string) filemtime( $tracking_js ),
+			);
+
+		wp_enqueue_script(
+			'aberdeen-tracking',
+			ABERDEEN_THEME_URI . '/build/tracking/tracking.js',
+			$tracking_asset['dependencies'],
+			$tracking_asset['version'],
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+
+		wp_localize_script(
+			'aberdeen-tracking',
+			'aberdeenTracking',
+			array(
+				'trackUrl' => esc_url_raw( rest_url( 'programs/v1/track' ) ),
+			)
+		);
+	}
+
+	// WordPress Interactivity API module (filter bar, hero slideshow, lead modal).
+	$frontend_js = ABERDEEN_THEME_DIR . '/build/frontend/index.js';
+	if ( file_exists( $frontend_js ) && function_exists( 'wp_enqueue_script_module' ) ) {
+		$frontend_asset_file = ABERDEEN_THEME_DIR . '/build/frontend/index.asset.php';
+		$frontend_asset      = file_exists( $frontend_asset_file )
+			? require $frontend_asset_file
+			: array(
+				'dependencies' => array(
+					array(
+						'id'     => '@wordpress/interactivity',
+						'import' => 'static',
+					),
+				),
+				'version'      => (string) filemtime( $frontend_js ),
+			);
+
+		wp_enqueue_script_module(
+			'aberdeen-programmes',
+			ABERDEEN_THEME_URI . '/build/frontend/index.js',
+			$frontend_asset['dependencies'],
+			$frontend_asset['version']
+		);
+	}
 }
 add_action( 'wp_enqueue_scripts', 'aberdeen_enqueue_frontend_assets' );
 
