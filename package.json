@@ -1,0 +1,17 @@
+{
+	"name": "aberdeen-mumbai-theme",
+	"version": "1.0.0",
+	"description": "Custom classic WordPress theme for University of Aberdeen Mumbai.",
+	"private": true,
+	"scripts": {
+		"build": "npm run build:admin && npm run build:tracking && npm run build:frontend",
+		"start": "wp-scripts start src/admin/index.js --output-path=build/admin",
+		"build:admin": "wp-scripts build src/admin/index.js --output-path=build/admin",
+		"build:tracking": "wp-scripts build src/frontend/tracking.js --output-path=build/tracking",
+		"build:frontend": "wp-scripts build --experimental-modules --config webpack.frontend.config.js",
+		"start:admin": "wp-scripts start src/admin/index.js --output-path=build/admin"
+	},
+	"devDependencies": {
+		"@wordpress/scripts": "^30.0.0"
+	}
+}
