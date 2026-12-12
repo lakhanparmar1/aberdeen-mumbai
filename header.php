@@ -29,25 +29,82 @@ if ( ( is_post_type_archive( 'program' ) || is_tax( 'program-type' ) ) && functi
 	}
 }
 
+$lead_levels = array();
+$lead_terms  = get_terms(
+	array(
+		'taxonomy'   => 'program-type',
+		'hide_empty' => false,
+		'orderby'    => 'name',
+		'order'      => 'DESC',
+	)
+);
+if ( ! is_wp_error( $lead_terms ) && is_array( $lead_terms ) ) {
+	foreach ( $lead_terms as $lead_term ) {
+		$lead_levels[] = array(
+			'slug' => sanitize_title( $lead_term->slug ),
+			'name' => sanitize_text_field( $lead_term->name ),
+		);
+	}
+}
+
+$lead_all_programs = array();
+$lead_prog_query   = new WP_Query(
+	array(
+		'post_type'      => 'program',
+		'post_status'    => 'publish',
+		'posts_per_page' => -1,
+		'orderby'        => 'title',
+		'order'          => 'ASC',
+		'no_found_rows'  => true,
+	)
+);
+if ( $lead_prog_query->have_posts() ) {
+	foreach ( $lead_prog_query->posts as $lp ) {
+		if ( ! ( $lp instanceof WP_Post ) ) {
+			continue;
+		}
+		$lp_terms     = get_the_terms( $lp->ID, 'program-type' );
+		$lp_type_slug = ( ! is_wp_error( $lp_terms ) && ! empty( $lp_terms ) ) ? sanitize_title( $lp_terms[0]->slug ) : '';
+		$lead_all_programs[] = array(
+			'slug'      => $lp->post_name,
+			'title'     => html_entity_decode( wp_strip_all_tags( get_the_title( $lp->ID ) ), ENT_QUOTES, 'UTF-8' ),
+			'type_slug' => $lp_type_slug,
+		);
+	}
+}
+wp_reset_postdata();
+
+$lead_cities_by_country = array(
+	'India'                => array( 'Mumbai', 'Delhi', 'Bengaluru', 'Pune', 'Hyderabad', 'Chennai', 'Kolkata', 'Ahmedabad' ),
+	'United Kingdom'       => array( 'Aberdeen', 'London', 'Edinburgh', 'Glasgow', 'Manchester', 'Birmingham' ),
+	'United Arab Emirates' => array( 'Dubai', 'Abu Dhabi', 'Sharjah' ),
+	'United States'        => array( 'New York', 'San Francisco', 'Boston', 'Chicago', 'Seattle' ),
+	'Singapore'            => array( 'Singapore' ),
+	'Other'                => array( 'Other' ),
+);
+
 if ( function_exists( 'wp_interactivity_state' ) ) {
 	wp_interactivity_state(
 		'aberdeen/programmes',
 		array(
-			'activeType'   => $active_type,
-			'isLoading'    => false,
-			'hasError'     => false,
-			'errorMessage' => '',
-			'programs'     => $initial_programs,
-			'restUrl'      => esc_url_raw( rest_url( 'programs/v1/list' ) ),
-			'archiveUrls'  => array(
+			'activeType'          => $active_type,
+			'isLoading'           => false,
+			'hasError'            => false,
+			'errorMessage'        => '',
+			'programs'            => $initial_programs,
+			'restUrl'             => esc_url_raw( rest_url( 'programs/v1/list' ) ),
+			'archiveUrls'         => array(
 				'all'           => esc_url_raw( aberdeen_get_programmes_url() ),
 				'undergraduate' => esc_url_raw( aberdeen_get_programmes_url( 'undergraduate' ) ),
 				'postgraduate'  => esc_url_raw( aberdeen_get_programmes_url( 'postgraduate' ) ),
 			),
-			'currentSlide' => 0,
-			'totalSlides'  => 3,
-			'isModalOpen'  => false,
-			'isSubmitted'  => false,
+			'currentSlide'        => 0,
+			'totalSlides'         => 3,
+			'isModalOpen'         => false,
+			'isSubmitted'         => false,
+			'leadLevels'          => $lead_levels,
+			'leadAllPrograms'     => $lead_all_programs,
+			'leadCitiesByCountry' => $lead_cities_by_country,
 		)
 	);
 }
