@@ -94,7 +94,8 @@ $filter_items = array(
 			<p><?php esc_html_e( 'No programmes found for this category yet.', 'aberdeen-mumbai' ); ?></p>
 		</div>
 
-		<div class="programs-grid" data-wp-bind--hidden="state.isLoading">
+		<!-- Initial SSR grid for the requested term archive. -->
+		<div class="programs-grid" data-wp-bind--hidden="!state.showSsrGrid">
 			<?php if ( have_posts() ) : ?>
 				<?php
 				while ( have_posts() ) :
@@ -107,6 +108,35 @@ $filter_items = array(
 					<p><?php esc_html_e( 'No programmes found for this category yet.', 'aberdeen-mumbai' ); ?></p>
 				</div>
 			<?php endif; ?>
+		</div>
+
+		<!-- Dynamic Interactivity API grid shown after switching filter tabs. -->
+		<div class="programs-grid" data-wp-bind--hidden="!state.showDynamicTaxGrid" hidden>
+			<template data-wp-each="state.programs">
+				<article class="program-card">
+					<a
+						class="program-card__link"
+						data-wp-bind--href="context.item.url"
+						data-wp-bind--data-track="context.item.track_json"
+					>
+						<div class="program-card__media">
+							<img
+								class="program-card__img"
+								data-wp-bind--src="context.item.image_url"
+								data-wp-bind--alt="context.item.image_alt"
+								loading="lazy"
+							>
+						</div>
+						<div class="program-card__body">
+							<h3 class="program-card__title" data-wp-text="context.item.title"></h3>
+							<div class="program-card__meta">
+								<span class="program-card__meta-item" data-wp-bind--hidden="!state.hasAcademicYear" data-wp-text="context.item.academic_year"></span>
+								<span class="program-card__meta-item" data-wp-bind--hidden="!state.hasDuration" data-wp-text="context.item.duration"></span>
+							</div>
+						</div>
+					</a>
+				</article>
+			</template>
 		</div>
 
 		<?php the_posts_pagination(); ?>
